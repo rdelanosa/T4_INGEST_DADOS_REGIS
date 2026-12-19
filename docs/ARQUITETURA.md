@@ -1,5 +1,6 @@
 # Arquitetura — Ingestão sample_mflix
 
+<<<<<<< HEAD
 Pipeline **Mongo → Landing (Volume, JSON Lines) → Bronze (Delta, append-only)**, com tabela de controle,
 manifesto de extração (watermark persistida), quarentena e reconciliação a cada execução.
 
@@ -76,39 +77,127 @@ Decisão: JSON Lines (.jsonl), 1 documento por linha, ObjectId/datas serializado
 Justificativa: coleções NoSQL são heterogêneas (campos ausentes, tipos divergentes, aninhados). Parquet exigiria
 fixar um schema ANTES da Bronze (perde fidelidade e quebra com drift). JSONL é gravado em streaming linha a linha
 (memória constante), é legível por Auto Loader/Spark e preserva o documento como veio.
+=======
+> Documente aqui a arquitetura **real** da sua solução.
+> O diagrama abaixo é um ponto de partida — substitua pelo da sua implementação.
+
+---
+
+## Fluxo esperado
+
+```mermaid
+flowchart LR
+    subgraph ORIGEM
+        M[(MongoDB Atlas\nsample_mflix)]
+    end
+
+    subgraph DATABRICKS["Databricks — Unity Catalog"]
+        direction TB
+        L["Landing Volume\n(arquivos brutos)"]
+        A["Autoloader\nfile_arrived trigger"]
+        B[("Bronze\n(Delta — append only)")]
+        C[("control_ingestion_log")]
+        L --> A --> B
+        A --> C
+    end
+
+    M -->|"extração\n(notebook 03)"| L
+```
+
+---
+
+## Camadas
+
+### Landing
+- Volume no Unity Catalog: `<catalog>.landing.mflix`
+- Arquivos depositados pelo job de extração
+- Um arquivo por coleção por execução
+- Nomenclatura: `<collection>/<collection>_<timestamp>.<formato>`
+
+### Bronze
+- Tabela Delta registrada no Unity Catalog: `<catalog>.bronze.<collection>`
+- Append-only — sem transformação de negócio
+- Particionada por `_ingestion_date`
+- Colunas de rastreabilidade obrigatórias (R4 do enunciado)
+
+### Control
+- Tabela `<catalog>.bronze.control_ingestion_log`
+- Uma linha por execução por coleção
+
+---
+
+## Decisões técnicas (preencha)
+
+**Formato dos arquivos na landing:**
+```
+Decisão: ...
+Justificativa: ...
+>>>>>>> 7b424c25932048393f7305c9a5ab36c434a21383
 ```
 
 **Trigger do job Bronze:**
 ```
+<<<<<<< HEAD
 Decisão: scheduled (Workflow diário) com Auto Loader em trigger(availableNow=True); file_arrival é opcional.
 Justificativa: a origem é um lote periódico, não um fluxo contínuo; availableNow processa só os arquivos novos
 (checkpoint), encerra e libera o cluster (custo). O Workflow encadeia extração -> Bronze (run_if ALL_DONE).
+=======
+Decisão: [file_arrived / scheduled / continuous]
+Justificativa: ...
+>>>>>>> 7b424c25932048393f7305c9a5ab36c434a21383
 ```
 
 **Estratégia de idempotência na Bronze:**
 ```
+<<<<<<< HEAD
 Decisão: append-only + dedup por (_source_id, _record_hash) antes de gravar + checkpoint do Auto Loader +
 txnAppId/txnVersion do Delta no foreachBatch.
 Justificativa: rodar 2x não duplica (hash igual = ignorado); se o documento mudou na origem, entra como NOVA
 versão (Bronze guarda histórico, Silver pega o último). Sem UPDATE/MERGE: preserva a regra append-only.
+=======
+Decisão: ...
+Justificativa: ...
+>>>>>>> 7b424c25932048393f7305c9a5ab36c434a21383
 ```
 
 **Tratamento de schema drift:**
 ```
+<<<<<<< HEAD
 Decisão: persistir o documento inteiro como JSON string (`document`) + chave/hash/controle em colunas. Sem
 inferência de schema na Bronze. Linhas ilegíveis (JSON quebrado / sem _id) vão para quarantine_ingestion.
 Justificativa: campo novo/ausente/tipo divergente não pode quebrar nem alterar a ingestão. A Silver aplica
 from_json com schema explícito (ou VARIANT) e evolui de forma controlada. Custo: a Bronze não é consultável por
 coluna de negócio sem parse (aceito: é camada de preservação).
+=======
+Decisão: ...
+Justificativa: ...
+>>>>>>> 7b424c25932048393f7305c9a5ab36c434a21383
 ```
 
 **Modos de carga por coleção:**
 
 | Coleção | Modo | Watermark field | Justificativa |
 |---|---|---|---|
+<<<<<<< HEAD
 | movies | incremental | `lastupdated` (string) | ~21k docs; formato `YYYY-MM-DD HH:MM:SS.nnnnnnnnn` ordena lexicograficamente; validado por regex a cada execução |
 | comments | incremental | `date` (ISODate) | maior volume (~50k); campo de data nativo, ideal para watermark |
 | users | full | — | ~185 docs; `password` excluído por projection |
 | theaters | full | — | ~1,5k docs; GeoJSON aninhado preservado no documento |
 | sessions | full | — | pode estar vazia (tratada); `jwt` excluído por projection |
 | embedded_movies | full | — | ~3,5k docs; `plot_embedding` (~12 KB/doc) excluído por projection |
+=======
+| movies | | | |
+| comments | | | |
+| users | | | |
+| theaters | | | |
+| sessions | | | |
+| embedded_movies | | | |
+
+---
+
+## Diagrama da sua solução
+
+```
+[ substitua pelo diagrama real ]
+```
+>>>>>>> 7b424c25932048393f7305c9a5ab36c434a21383
